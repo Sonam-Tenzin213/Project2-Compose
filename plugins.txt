@@ -1,0 +1,8 @@
+docker-workflow:latest
+workflow-aggregator:latest
+git:latest
+github:latest
+blueocean:latest
+pipeline-stage-view:latest
+htmlpublisher:latest
+dependency-check-jenkins-plugin:5.5.1

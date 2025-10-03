@@ -1,0 +1,56 @@
+version: '3.8'
+
+networks:
+  jenkins:
+    driver: bridge
+
+volumes:
+  jenkins-data:
+  docker-certs-ca:
+  docker-certs-client:
+  dind-cache:
+
+services:
+  docker-dind:
+    image: docker:dind
+    container_name: jenkins-docker
+    privileged: true
+    restart: unless-stopped
+    networks:
+      jenkins:
+        aliases: [docker]
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+    ports:
+      - "2376:2376"
+    volumes:
+      - docker-certs-ca:/certs/ca
+      - docker-certs-client:/certs/client
+      - dind-cache:/var/lib/docker
+      - jenkins-data:/var/jenkins_home
+    command: >
+      --storage-driver overlay2
+      --log-level info
+
+  jenkins:
+    build:
+      context: .
+      dockerfile: Dockerfile.jenkins
+    container_name: jenkins
+    restart: unless-stopped
+    networks: [jenkins]
+    depends_on: [docker-dind]
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      DOCKER_HOST: tcp://docker:2376
+      DOCKER_CERT_PATH: /certs/client
+      DOCKER_TLS_VERIFY: "1"
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=false
+      # Optional: pass admin passwords as env for Groovy to read
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD}
+      JENKINS_PIPELINE_PASSWORD: ${JENKINS_PIPELINE_PASSWORD}
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - docker-certs-client:/certs/client:ro
